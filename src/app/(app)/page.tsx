@@ -39,7 +39,7 @@ type DashboardRow = {
   status: ProgramStatus;
   share_token: string;
   planner_note: string | null;
-  meeting_type: "regular" | "fast_sunday" | "no_services";
+  meeting_type: "regular" | "fast_sunday" | "no_services" | "special_occasion";
   meeting_type_label: string | null;
   conducting: { full_name: string } | null;
   opening_hymn_id: string | null;
@@ -330,6 +330,11 @@ function DashboardRowCard({
                   {row.meeting_type_label ?? "No services"}
                 </span>
               )}
+              {row.meeting_type === "special_occasion" && (
+                <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-800 dark:text-amber-400">
+                  {row.meeting_type_label ?? "Special Occasion"}
+                </span>
+              )}
             </div>
             <div className="text-sm text-muted-foreground mt-2 ml-[3.25rem]">
               Conducting: {row.conducting?.full_name ?? "—"}
@@ -339,7 +344,9 @@ function DashboardRowCard({
               <div className="text-xs text-muted-foreground italic mt-3">
                 {row.meeting_type === "fast_sunday"
                   ? "Fast & Testimony Meeting — no speakers."
-                  : `${row.meeting_type_label ?? "No services"} — no sacrament meeting.`}
+                  : row.meeting_type === "special_occasion"
+                    ? `${row.meeting_type_label ?? "Special Occasion"} — custom program.`
+                    : `${row.meeting_type_label ?? "No services"} — no sacrament meeting.`}
               </div>
             ) : (
               <>

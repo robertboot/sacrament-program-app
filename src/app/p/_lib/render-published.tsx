@@ -4,6 +4,7 @@ import { ProgramRender, type ProgramRenderData } from "@/components/program-rend
 import { PrintStyles } from "@/components/print-styles";
 import { PublicViewToolbar } from "@/components/public-view-toolbar";
 import { format, parseISO } from "date-fns";
+import type { SpecialProgramItem } from "@/lib/supabase/types";
 
 type PayloadAssignment = {
   slot: ProgramRenderData["assignments"][number]["slot"];
@@ -38,7 +39,7 @@ type Payload = {
   ward_business_baptism_confirmation: boolean | null;
   ward_business_baby_blessing: boolean | null;
   intermediate_hymn_text: string | null;
-  meeting_type: "regular" | "fast_sunday" | "no_services" | null;
+  meeting_type: "regular" | "fast_sunday" | "no_services" | "special_occasion" | null;
   meeting_type_label: string | null;
   conducting: { full_name: string; bishopric_position: string | null } | null;
   opening_hymn: { number: number; title: string } | null;
@@ -73,13 +74,16 @@ export async function renderPublishedProgramByToken(token: string) {
   // lookups render as before.
   const { data: manualHymnRow } = await supabase
     .from("programs")
-    .select("opening_hymn_text, sacrament_hymn_text, closing_hymn_text")
+    .select(
+      "opening_hymn_text, sacrament_hymn_text, closing_hymn_text, special_program_items",
+    )
     .eq("share_token", token)
     .maybeSingle();
   const manualHymnText = (manualHymnRow ?? {}) as {
     opening_hymn_text?: string | null;
     sacrament_hymn_text?: string | null;
     closing_hymn_text?: string | null;
+    special_program_items?: SpecialProgramItem[] | null;
   };
 
   // If a signed-in bishopric/chorister is viewing this public link, offer a
@@ -101,6 +105,7 @@ function renderPayload(
     opening_hymn_text?: string | null;
     sacrament_hymn_text?: string | null;
     closing_hymn_text?: string | null;
+    special_program_items?: SpecialProgramItem[] | null;
   } = {},
 ) {
   const renderData: ProgramRenderData = {
@@ -108,6 +113,7 @@ function renderPayload(
     unitType: p.settings?.unit_type ?? "branch",
     meetingType: p.meeting_type ?? "regular",
     meetingTypeLabel: p.meeting_type_label ?? null,
+    specialProgramItems: manualHymnText.special_program_items ?? null,
     wardBusinessFooter: p.settings?.ward_business_footer ?? null,
     meetingDate: p.meeting_date,
     presiding: p.presiding,

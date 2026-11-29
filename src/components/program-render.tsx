@@ -3,7 +3,7 @@ import { Music2, HeartHandshake, User, CalendarPlus } from "lucide-react";
 import { formatMeetingDate } from "@/lib/dates";
 import { SLOT_LABELS } from "@/lib/assignments";
 import { bishopricPositionLabel, leaderDisplayName, unitLabels, type UnitType } from "@/lib/labels";
-import type { AssignmentSlot } from "@/lib/supabase/types";
+import type { AssignmentSlot, SpecialProgramItem } from "@/lib/supabase/types";
 import { SacramentPrayersButton } from "./sacrament-prayers-dialog";
 
 export type WardBusinessItem = { active: boolean; names: string | null };
@@ -11,8 +11,12 @@ export type WardBusinessItem = { active: boolean; names: string | null };
 export type ProgramRenderData = {
   branchName: string;
   unitType: UnitType;
-  meetingType: "regular" | "fast_sunday" | "no_services";
+  meetingType: "regular" | "fast_sunday" | "no_services" | "special_occasion";
   meetingTypeLabel: string | null;
+  /** Ordered items for special_occasion meetings (empty / undefined on
+   *  every other kind). Drives the Balance-of-Program section in place
+   *  of the fixed speakers + intermediate hymn. */
+  specialProgramItems?: SpecialProgramItem[] | null;
   wardBusinessFooter: string | null;
   meetingDate: string;
   presiding: string | null;
@@ -121,6 +125,7 @@ export function ProgramRender({
     return <NoServicesRender data={data} />;
   }
   const isFast = data.meetingType === "fast_sunday";
+  const isSpecial = data.meetingType === "special_occasion";
   const isPublic = mode === "public";
 
   const slotByKey = (k: AssignmentSlot) => data.assignments.find((a) => a.slot === k);
@@ -332,11 +337,19 @@ export function ProgramRender({
       </div>
 
       <section className="my-2 print:my-1 print-avoid-break">
-        <SectionHeading>{isFast ? "Bearing of Testimonies" : "Balance of Program"}</SectionHeading>
+        <SectionHeading>
+          {isFast
+            ? "Bearing of Testimonies"
+            : isSpecial
+              ? data.meetingTypeLabel?.trim() || "Special Program"
+              : "Balance of Program"}
+        </SectionHeading>
         {isFast ? (
           <p className="text-sm text-center italic">
             The congregation is invited to come to the pulpit and bear brief testimonies.
           </p>
+        ) : isSpecial ? (
+          <SpecialItemsList items={data.specialProgramItems ?? []} />
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-6">
@@ -406,6 +419,67 @@ export function ProgramRender({
     </article>
     </>
   );
+}
+
+/**
+ * Render the ordered items for a special_occasion meeting as stacked
+ * Rows, matching the look of the fixed speaker/hymn rows elsewhere in
+ * the program. Each item kind gets its own icon so a reader can scan
+ * the structure at a glance.
+ */
+function SpecialItemsList({ items }: { items: SpecialProgramItem[] }) {
+  if (items.length === 0) {
+    return (
+      <p className="text-sm text-center italic text-gray-700 print:text-black">
+        Program items to be announced.
+      </p>
+    );
+  }
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-6">
+      {items.map((it) => {
+        const { label, icon, iconColor } = specialItemPresentation(it);
+        const value = it.subtitle?.trim()
+          ? `${it.title || "—"} — ${it.subtitle}`
+          : it.title || "—";
+        return (
+          <Row
+            key={it.id}
+            icon={icon}
+            iconClassName={iconColor}
+            label={label}
+            value={value}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function specialItemPresentation(it: SpecialProgramItem): {
+  label: string;
+  icon: ReactNode;
+  iconColor: string;
+} {
+  if (it.kind === "musical_number") {
+    return {
+      label: "Musical Number",
+      icon: <Music2 />,
+      iconColor: "text-emerald-500 print:text-black",
+    };
+  }
+  if (it.kind === "speaker") {
+    return {
+      label: "Speaker",
+      icon: <User />,
+      iconColor: "text-sky-500 print:text-black",
+    };
+  }
+  return {
+    label: "Program Item",
+    icon: <HeartHandshake />,
+    iconColor: "text-[var(--brand-gold)] print:text-black",
+  };
 }
 
 function Row({

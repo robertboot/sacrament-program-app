@@ -4,6 +4,7 @@ import { addDays, format, parseISO, subDays } from "date-fns";
 import { Pencil, ArrowLeft, Globe } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ProgramRender, type ProgramRenderData } from "@/components/program-render";
+import type { SpecialProgramItem } from "@/lib/supabase/types";
 import { PrintStyles } from "@/components/print-styles";
 import { PrintTrigger } from "@/components/print-trigger";
 import { buttonVariants } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export default async function ViewProgramPage({
          releases, sustainings, move_in_welcomes, aaronic_sustainings, baptism_confirmation,
          baby_blessing, stake_business, chorister, organist, status, share_token,
          opening_hymn_text, sacrament_hymn_text, intermediate_hymn_text, closing_hymn_text,
-         meeting_type, meeting_type_label, planner_note,
+         meeting_type, meeting_type_label, planner_note, special_program_items,
          opening_hymn_id, sacrament_hymn_id, intermediate_hymn_id, closing_hymn_id,
          opening_hymn_verse_note, sacrament_hymn_verse_note, intermediate_hymn_verse_note, closing_hymn_verse_note,
          ward_business_releases, ward_business_sustainings, ward_business_move_in_welcomes,
@@ -157,8 +158,16 @@ export default async function ViewProgramPage({
   const data: ProgramRenderData = {
     branchName: settings?.branch_name ?? "Branch",
     unitType: (settings?.unit_type as "ward" | "branch") ?? "branch",
-    meetingType: (program.meeting_type as "regular" | "fast_sunday" | "no_services") ?? "regular",
+    meetingType:
+      (program.meeting_type as
+        | "regular"
+        | "fast_sunday"
+        | "no_services"
+        | "special_occasion") ?? "regular",
     meetingTypeLabel: program.meeting_type_label ?? null,
+    specialProgramItems:
+      (program as { special_program_items?: SpecialProgramItem[] | null })
+        .special_program_items ?? null,
     wardBusinessFooter: wardBusinessFooter,
     meetingDate: program.meeting_date,
     presiding: program.presiding,

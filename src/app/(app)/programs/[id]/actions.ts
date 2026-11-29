@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { notifyBishopric, notifyUsers } from "@/lib/notifications";
-import type { AssignmentStatus, MeetingType, ProgramStatus } from "@/lib/supabase/types";
+import type {
+  AssignmentStatus,
+  MeetingType,
+  ProgramStatus,
+  SpecialProgramItem,
+} from "@/lib/supabase/types";
 
 type ProgramFields = {
   presiding?: string | null;
@@ -37,6 +42,7 @@ type ProgramFields = {
   ward_business_baby_blessing?: boolean;
   meeting_type?: MeetingType;
   meeting_type_label?: string | null;
+  special_program_items?: SpecialProgramItem[] | null;
 };
 
 export async function updateProgramFields(programId: string, fields: ProgramFields) {

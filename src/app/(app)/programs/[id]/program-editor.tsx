@@ -21,6 +21,8 @@ import {
   ArrowLeft,
   Sparkles,
   CircleCheck,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -60,9 +62,12 @@ import type {
   AssignmentSlot,
   AssignmentStatus,
   Hymn,
+  MeetingType,
   Profile,
   Program,
   Speaker,
+  SpecialProgramItem,
+  SpecialProgramItemKind,
   SpeakingAssignment,
   Topic,
   UserRole,
@@ -168,11 +173,13 @@ export function ProgramEditor({
     ward_business_baby_blessing: program.ward_business_baby_blessing,
     meeting_type: program.meeting_type,
     meeting_type_label: program.meeting_type_label,
+    special_program_items: program.special_program_items ?? null,
   });
 
   const meetingType = draft.meeting_type ?? "regular";
   const isFast = meetingType === "fast_sunday";
   const isNoServices = meetingType === "no_services";
+  const isSpecial = meetingType === "special_occasion";
 
   // Fields a chorister is allowed to update per the DB's
   // guard_chorister_program_update trigger. Everything else the trigger
@@ -311,9 +318,12 @@ export function ProgramEditor({
                 onValueChange={(v) =>
                   setDraft((p) => ({
                     ...p,
-                    meeting_type: v as "regular" | "fast_sunday" | "no_services",
-                    // Clearing label when switching away from no_services keeps things tidy.
-                    meeting_type_label: v === "no_services" ? p.meeting_type_label : null,
+                    meeting_type: v as MeetingType,
+                    // Clear label when switching away from the types that use it.
+                    meeting_type_label:
+                      v === "no_services" || v === "special_occasion"
+                        ? p.meeting_type_label
+                        : null,
                   }))
                 }
               >
@@ -323,18 +333,25 @@ export function ProgramEditor({
                       ? "Fast & Testimony Meeting"
                       : meetingType === "no_services"
                         ? "No sacrament meeting"
-                        : "Regular sacrament meeting"}
+                        : meetingType === "special_occasion"
+                          ? "Special Occasion"
+                          : "Regular sacrament meeting"}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="regular">Regular sacrament meeting</SelectItem>
                   <SelectItem value="fast_sunday">Fast &amp; Testimony Meeting</SelectItem>
+                  <SelectItem value="special_occasion">Special Occasion (custom program)</SelectItem>
                   <SelectItem value="no_services">No sacrament meeting (conference)</SelectItem>
                 </SelectContent>
               </Select>
-              {isNoServices && (
+              {(isNoServices || isSpecial) && (
                 <Input
-                  placeholder='e.g. "Stake Conference"'
+                  placeholder={
+                    isSpecial
+                      ? 'e.g. "Primary Program"'
+                      : 'e.g. "Stake Conference"'
+                  }
                   value={draft.meeting_type_label ?? ""}
                   onChange={(e) =>
                     setDraft((p) => ({
@@ -350,7 +367,9 @@ export function ProgramEditor({
                 ? "Fast & Testimony: no speakers, no intermediate hymn. Everything else stays the same."
                 : isNoServices
                   ? "No sacrament meeting at the unit today. The printed program will show only the banner you typed."
-                  : "Regular sacrament meeting with three speakers and an intermediate hymn."}
+                  : isSpecial
+                    ? "Special Occasion: build the middle of the program yourself from speakers, musical numbers, and notes. Opening / sacrament / closing stay as-is."
+                    : "Regular sacrament meeting with three speakers and an intermediate hymn."}
             </p>
         </CollapsibleCard>
       )}
@@ -655,8 +674,10 @@ export function ProgramEditor({
         </CollapsibleCard>
       )}
 
-      {/* Speaking assignments — hidden on fast Sundays (testimony meeting). */}
-      {isBishopric && !isFast && (
+      {/* Speaking assignments — hidden on fast Sundays (testimony meeting)
+          and on special_occasion days (replaced by the custom Program
+          items card below). */}
+      {isBishopric && !isFast && !isSpecial && (
         <CollapsibleCard
           title="Balance of program"
           contentClassName="space-y-4"
@@ -746,8 +767,19 @@ export function ProgramEditor({
         </CollapsibleCard>
       )}
 
+      {/* Special Occasion — flexible program items. Replaces the fixed
+          speakers block when meeting_type is 'special_occasion'. */}
+      {isBishopric && isSpecial && (
+        <SpecialProgramItemsCard
+          items={draft.special_program_items ?? []}
+          onChange={(items) =>
+            setDraft((p) => ({ ...p, special_program_items: items }))
+          }
+        />
+      )}
+
       {/* Read-only assignments view for chorister */}
-      {!isBishopric && !isFast && (
+      {!isBishopric && !isFast && !isSpecial && (
         <CollapsibleCard
           title="Balance of program"
           contentClassName="space-y-2 text-sm"
@@ -1653,3 +1685,151 @@ function PrayerInviteButton({
     </a>
   );
 }
+
+const SPECIAL_ITEM_KIND_META: Record<
+  SpecialProgramItemKind,
+  { label: string; titlePlaceholder: string; subtitlePlaceholder: string }
+> = {
+  speaker: {
+    label: "Speaker",
+    titlePlaceholder: "Speaker name",
+    subtitlePlaceholder: "Topic (optional)",
+  },
+  musical_number: {
+    label: "Musical Number",
+    titlePlaceholder: "Song title",
+    subtitlePlaceholder: "Performers (optional)",
+  },
+  note: {
+    label: "Program Item",
+    titlePlaceholder: "Headline (e.g. Primary Presentation)",
+    subtitlePlaceholder: "Detail (optional)",
+  },
+};
+
+function newSpecialItem(kind: SpecialProgramItemKind): SpecialProgramItem {
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return { id, kind, title: "", subtitle: "" };
+}
+
+/**
+ * Flexible program-items editor for special_occasion meetings. Replaces
+ * the fixed first / intermediate-hymn / second / concluding block.
+ * Items render in order; each has a kind (speaker / musical number /
+ * generic note), a title, and a subtitle. Reorder with up/down, delete
+ * with trash. Shape persists as JSONB on programs.special_program_items.
+ */
+function SpecialProgramItemsCard({
+  items,
+  onChange,
+}: {
+  items: SpecialProgramItem[];
+  onChange: (items: SpecialProgramItem[]) => void;
+}) {
+  function add(kind: SpecialProgramItemKind) {
+    onChange([...items, newSpecialItem(kind)]);
+  }
+  function remove(id: string) {
+    onChange(items.filter((it) => it.id !== id));
+  }
+  function patch(id: string, p: Partial<SpecialProgramItem>) {
+    onChange(items.map((it) => (it.id === id ? { ...it, ...p } : it)));
+  }
+  function move(id: string, delta: -1 | 1) {
+    const idx = items.findIndex((it) => it.id === id);
+    if (idx < 0) return;
+    const next = idx + delta;
+    if (next < 0 || next >= items.length) return;
+    const copy = items.slice();
+    [copy[idx], copy[next]] = [copy[next], copy[idx]];
+    onChange(copy);
+  }
+
+  return (
+    <CollapsibleCard
+      title={`Program items (${items.length})`}
+      description="Everything that happens between the sacrament and the closing hymn. Add as many speakers and musical numbers as you need, in any order."
+      contentClassName="space-y-3"
+    >
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => add("speaker")}>
+          <Plus className="w-3.5 h-3.5" /> Speaker
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => add("musical_number")}>
+          <Plus className="w-3.5 h-3.5" /> Musical number
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => add("note")}>
+          <Plus className="w-3.5 h-3.5" /> Other item
+        </Button>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground text-center py-4">
+          No items yet. Add a speaker or musical number above.
+        </p>
+      ) : (
+        <ol className="space-y-2">
+          {items.map((it, i) => {
+            const meta = SPECIAL_ITEM_KIND_META[it.kind];
+            return (
+              <li
+                key={it.id}
+                className="rounded-md ring-1 ring-border bg-card p-3 space-y-2"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold w-5 text-right">
+                    {i + 1}.
+                  </span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                    {meta.label}
+                  </span>
+                  <div className="ml-auto flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => move(it.id, -1)}
+                      disabled={i === 0}
+                      aria-label="Move up"
+                    >
+                      ↑
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => move(it.id, 1)}
+                      disabled={i === items.length - 1}
+                      aria-label="Move down"
+                    >
+                      ↓
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => remove(it.id)}
+                      aria-label="Delete item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                <Input
+                  value={it.title}
+                  onChange={(e) => patch(it.id, { title: e.target.value })}
+                  placeholder={meta.titlePlaceholder}
+                />
+                <Input
+                  value={it.subtitle}
+                  onChange={(e) => patch(it.id, { subtitle: e.target.value })}
+                  placeholder={meta.subtitlePlaceholder}
+                />
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </CollapsibleCard>
+  );
+}
+

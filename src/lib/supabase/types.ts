@@ -12,7 +12,21 @@ export type AssignmentStatus =
   | "confirmed"
   | "declined";
 export type ProgramStatus = "draft" | "published";
-export type MeetingType = "regular" | "fast_sunday" | "no_services";
+export type MeetingType =
+  | "regular"
+  | "fast_sunday"
+  | "no_services"
+  | "special_occasion";
+
+/** One item in a special_occasion meeting's flexible program list.
+ *  Kind drives the icon and the label prefix in the printed program. */
+export type SpecialProgramItemKind = "speaker" | "musical_number" | "note";
+export type SpecialProgramItem = {
+  id: string;
+  kind: SpecialProgramItemKind;
+  title: string;
+  subtitle: string;
+};
 
 export type Profile = {
   id: string;
@@ -237,6 +251,10 @@ export type Program = {
   status: ProgramStatus;
   meeting_type: MeetingType;
   meeting_type_label: string | null;
+  /** Ordered items that drive the Balance-of-Program section on
+   *  special_occasion meetings. Null / empty on every other meeting type.
+   *  Optional because the column arrives with the 20261129 migration. */
+  special_program_items?: SpecialProgramItem[] | null;
   share_token: string;
   created_at: string;
   updated_at: string;
