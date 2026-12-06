@@ -289,23 +289,38 @@ export async function removeMember(userId: string) {
 
   const admin = createServiceClient();
 
-  // Clear references that would otherwise block the delete.
-  const detaches = await Promise.all([
-    admin.from("programs").update({ conducting_id: null }).eq("conducting_id", userId),
-    admin
-      .from("speaking_assignments")
-      .update({ asked_by: null })
-      .eq("asked_by", userId),
-    admin
-      .from("assignment_status_history")
-      .update({ changed_by: null })
-      .eq("changed_by", userId),
-  ]);
-  const detachErr = detaches.find((r) => r.error)?.error;
-  if (detachErr) {
-    return {
-      error: `Couldn’t clear references to this member: ${detachErr.message}`,
-    };
+  // Clear references that would otherwise block the delete. Each table
+  // is handled independently and a missing-table error (PostgREST
+  // schema cache miss — happens when a migration hasn't been applied
+  // in this project yet) is tolerated so a stale schema on one table
+  // doesn't block removal of the member.
+  async function detach(
+    table: string,
+    column: string,
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    const { error } = await admin
+      .from(table)
+      .update({ [column]: null })
+      .eq(column, userId);
+    if (!error) return { ok: true };
+    const msg = error.message ?? "";
+    if (/could not find the table/i.test(msg) || /does not exist/i.test(msg)) {
+      return { ok: true };
+    }
+    return { ok: false, message: msg };
+  }
+
+  for (const [table, column] of [
+    ["programs", "conducting_id"],
+    ["speaking_assignments", "asked_by"],
+    ["assignment_status_history", "changed_by"],
+  ] as const) {
+    const r = await detach(table, column);
+    if (!r.ok) {
+      return {
+        error: `Couldn’t clear ${table}.${column}: ${r.message}`,
+      };
+    }
   }
 
   const { error } = await admin.auth.admin.deleteUser(userId);
