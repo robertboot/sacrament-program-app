@@ -5,12 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { monthAfter, monthName, planningMonthFor } from "@/lib/fsy-lessons";
 import { getFsyLesson } from "@/lib/fsy-lessons-server";
-import { analyzeCouncilNotesImage } from "@/lib/anthropic";
-import type {
-  CouncilKind,
-  CouncilMeeting,
-  CouncilNotesAnalysis,
-} from "@/lib/supabase/types";
+import type { CouncilKind, CouncilMeeting } from "@/lib/supabase/types";
 
 /**
  * Pick a default date for a new meeting based on kind:
@@ -284,80 +279,4 @@ export async function copyItemsFromLastMeeting(targetId: string) {
   if (error) return { error: error.message, copied: 0 };
   revalidatePath(`/councils/${targetId}`);
   return { error: null, copied: rows.length };
-}
-
-/**
- * Take an uploaded photo of a leader's handwritten post-meeting notes,
- * run it through Claude's vision model to transcribe + extract action
- * items and decisions, and store the result on the meeting record. The
- * image itself isn't persisted — once Claude's read it we only need the
- * structured text. Re-uploading replaces the previous analysis so the
- * leader can take another picture if the first was blurry / cropped.
- */
-export async function analyzeCouncilNotes(
-  meetingId: string,
-  formData: FormData,
-): Promise<{
-  error: string | null;
-  analysis?: CouncilNotesAnalysis | null;
-}> {
-  const file = formData.get("file");
-  if (!(file instanceof File)) {
-    return { error: "No image was uploaded." };
-  }
-  if (!file.type.startsWith("image/")) {
-    return { error: "That file isn't an image. Try a photo (JPG/PNG/HEIC)." };
-  }
-  // Rough guard against gigantic uploads — 10 MB is already plenty for a
-  // phone photo of a page of handwritten notes.
-  if (file.size > 10 * 1024 * 1024) {
-    return { error: "Image is too large (over 10 MB). Try a smaller photo." };
-  }
-
-  let result;
-  try {
-    const bytes = await file.arrayBuffer();
-    result = await analyzeCouncilNotesImage(
-      Buffer.from(bytes),
-      file.type || "image/jpeg",
-    );
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return { error: `Claude couldn’t read the notes: ${msg}` };
-  }
-
-  const analysis: CouncilNotesAnalysis = {
-    transcription: result.transcription,
-    action_items: result.action_items,
-    decisions: result.decisions,
-    processed_at: new Date().toISOString(),
-    model: result.model,
-  };
-
-  const sb = await createClient();
-  const { error } = await sb
-    .from("council_meetings")
-    .update({
-      post_meeting_notes_analysis: analysis,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", meetingId);
-  if (error) return { error: error.message };
-
-  revalidatePath(`/councils/${meetingId}`);
-  return { error: null, analysis };
-}
-
-export async function clearCouncilNotesAnalysis(meetingId: string) {
-  const sb = await createClient();
-  const { error } = await sb
-    .from("council_meetings")
-    .update({
-      post_meeting_notes_analysis: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", meetingId);
-  if (error) return { error: error.message };
-  revalidatePath(`/councils/${meetingId}`);
-  return { error: null };
 }

@@ -9,7 +9,6 @@ import {
   Copy as CopyIcon,
   Eye,
   History,
-  ImagePlus,
   Plus,
   Printer,
   RefreshCw,
@@ -27,8 +26,6 @@ import { CouncilRender } from "@/components/council-render";
 import { CouncilPrintStyles } from "@/components/council-print-styles";
 import {
   addAgendaItem,
-  analyzeCouncilNotes,
-  clearCouncilNotesAnalysis,
   copyItemsFromLastMeeting,
   deleteAgendaItem,
   deleteCouncilMeeting,
@@ -41,7 +38,6 @@ import {
 import type {
   CouncilAgendaItem,
   CouncilMeeting,
-  CouncilNotesAnalysis,
   Hymn,
 } from "@/lib/supabase/types";
 
@@ -551,13 +547,6 @@ export function CouncilEditor({
         </CollapsibleCard>
       </div>
 
-      <div className="no-print">
-        <PostMeetingNotesUploader
-          meetingId={meeting.id}
-          analysis={meeting.post_meeting_notes_analysis ?? null}
-        />
-      </div>
-
       <div className="no-print rounded-md ring-1 ring-border bg-card">
         <div className="px-4 py-2 flex items-center gap-2 border-b">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -586,145 +575,6 @@ export function CouncilEditor({
         <CouncilRender {...renderData} />
       </div>
     </div>
-  );
-}
-
-/**
- * Upload a photo of handwritten notes after a council meeting. Sends the
- * image through a server action to Claude's vision model, stores the
- * resulting transcription + action items / decisions on the meeting
- * record, and displays them inline so the leader can review and (later)
- * carry the action items forward into the next meeting.
- */
-function PostMeetingNotesUploader({
-  meetingId,
-  analysis,
-}: {
-  meetingId: string;
-  analysis: CouncilNotesAnalysis | null;
-}) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  function pickFile() {
-    inputRef.current?.click();
-  }
-
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    start(async () => {
-      const form = new FormData();
-      form.set("file", file);
-      toast.message("Reading your notes…", {
-        description: "Claude is transcribing the photo — about 10–30 seconds.",
-      });
-      const r = await analyzeCouncilNotes(meetingId, form);
-      if (r.error) {
-        toast.error(r.error);
-        return;
-      }
-      toast.success("Notes transcribed.");
-      router.refresh();
-    });
-  }
-
-  function clear() {
-    if (!confirm("Clear the AI-transcribed notes? The photo itself is already discarded.")) return;
-    start(async () => {
-      const r = await clearCouncilNotesAnalysis(meetingId);
-      if (r.error) {
-        toast.error(r.error);
-        return;
-      }
-      router.refresh();
-    });
-  }
-
-  return (
-    <CollapsibleCard
-      title="Upload notes from the meeting"
-      description="Take a photo of your handwritten notes — Claude will transcribe them and pull out action items + decisions. Stored with the meeting so you can roll items forward to the next one."
-      defaultOpen
-      contentClassName="space-y-3"
-    >
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={handleFile}
-        className="sr-only"
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={pickFile} disabled={pending}>
-          <ImagePlus className="w-4 h-4" />
-          {analysis ? "Replace with a new photo" : "Upload a photo"}
-        </Button>
-        {analysis && (
-          <Button variant="ghost" onClick={clear} disabled={pending}>
-            <Trash2 className="w-4 h-4" /> Clear
-          </Button>
-        )}
-      </div>
-
-      {pending && (
-        <p className="text-sm text-muted-foreground italic">
-          Processing — Claude usually takes 10–30 seconds on a page of notes.
-        </p>
-      )}
-
-      {analysis && !pending && (
-        <div className="space-y-3 pt-2 border-t">
-          <div className="text-[11px] text-muted-foreground">
-            Transcribed {new Date(analysis.processed_at).toLocaleString("en-US", {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}{" "}
-            · {analysis.model}
-          </div>
-
-          {analysis.action_items.length > 0 && (
-            <div className="space-y-1">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Action items ({analysis.action_items.length})
-              </div>
-              <ul className="list-disc pl-5 text-sm space-y-0.5">
-                {analysis.action_items.map((it, i) => (
-                  <li key={`a-${i}`}>{it}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {analysis.decisions.length > 0 && (
-            <div className="space-y-1">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Decisions ({analysis.decisions.length})
-              </div>
-              <ul className="list-disc pl-5 text-sm space-y-0.5">
-                {analysis.decisions.map((it, i) => (
-                  <li key={`d-${i}`}>{it}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {analysis.transcription && (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Full transcription
-              </summary>
-              <div className="pt-2 whitespace-pre-wrap text-muted-foreground">
-                {analysis.transcription}
-              </div>
-            </details>
-          )}
-        </div>
-      )}
-    </CollapsibleCard>
   );
 }
 

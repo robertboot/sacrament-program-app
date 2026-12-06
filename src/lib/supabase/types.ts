@@ -75,14 +75,6 @@ export type MeetingBooking = {
 export type CouncilKind = "branch_council" | "byc";
 export type CouncilStatus = "draft" | "finalized";
 
-export type CouncilNotesAnalysis = {
-  transcription: string;
-  action_items: string[];
-  decisions: string[];
-  processed_at: string;  // ISO
-  model: string;
-};
-
 export type CouncilMeeting = {
   id: string;
   kind: CouncilKind;
@@ -97,9 +89,6 @@ export type CouncilMeeting = {
   looking_ahead_text: string | null;
   follow_up_text: string;
   post_meeting_notes: string | null;
-  /** Claude's analysis of an uploaded photo of handwritten notes; optional,
-   *  only defined after the 20261206 migration is applied. */
-  post_meeting_notes_analysis?: CouncilNotesAnalysis | null;
   status: CouncilStatus;
   share_token: string;
   created_at: string;
