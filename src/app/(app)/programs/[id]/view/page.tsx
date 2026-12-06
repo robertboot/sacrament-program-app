@@ -7,6 +7,7 @@ import { ProgramRender, type ProgramRenderData } from "@/components/program-rend
 import type { SpecialProgramItem } from "@/lib/supabase/types";
 import { PrintStyles } from "@/components/print-styles";
 import { PrintTrigger } from "@/components/print-trigger";
+import { AutoPrintOnMount } from "@/components/auto-print-on-mount";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PublishButton } from "./publish-button";
@@ -232,6 +233,7 @@ export default async function ViewProgramPage({
   return (
     <>
       <PrintStyles />
+      <AutoPrintOnMount />
       <div className="bg-zinc-100 dark:bg-zinc-900 min-h-screen py-6">
         <div className="max-w-[7.5in] mx-auto px-4 mb-4 no-print">
           <div className="mb-3">

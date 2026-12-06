@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { ProgramRender, type ProgramRenderData } from "@/components/program-render";
 import { PrintStyles } from "@/components/print-styles";
+import { AutoPrintOnMount } from "@/components/auto-print-on-mount";
 import { PublicViewToolbar } from "@/components/public-view-toolbar";
 import { format, parseISO } from "date-fns";
 import type { SpecialProgramItem } from "@/lib/supabase/types";
@@ -169,6 +170,7 @@ function renderPayload(
   return (
     <>
       <PrintStyles />
+      <AutoPrintOnMount />
       <div className="bg-zinc-100 dark:bg-zinc-900 min-h-screen py-6">
         <PublicViewToolbar title={shareTitle} conductorHref={conductorHref} />
         <div className="bg-white shadow rounded max-w-[7.5in] mx-auto">
