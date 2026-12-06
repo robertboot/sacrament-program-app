@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { CalendarDays, Users, BookOpen, Settings, Home, CalendarCheck } from "lucide-react";
+import { Users, BookOpen, Home, CalendarCheck, CalendarDays } from "lucide-react";
 import type { UserRole } from "@/lib/supabase/types";
 
 const ITEMS = [
@@ -13,9 +13,10 @@ const ITEMS = [
   { href: "/", label: "Planner", icon: CalendarDays, bishopricOnly: true },
   { href: "/speakers", label: "Speakers", icon: Users, bishopricOnly: true },
   { href: "/topics", label: "Topics", icon: BookOpen, bishopricOnly: true },
-  { href: "/events", label: "Calendar", icon: CalendarDays, bishopricOnly: true },
+  // Calendar (/events) and Settings moved to the header on mobile so
+  // the bottom bar can stay uncluttered with just the primary
+  // workstreams — Home, Planner, Speakers, Topics, Meetings.
   { href: "/calendar", label: "Meetings", icon: CalendarCheck, bishopricOnly: true },
-  { href: "/settings", label: "Settings", icon: Settings, bishopricOnly: true },
 ];
 
 /**
