@@ -88,26 +88,18 @@ export function AppNav({ role, fullName }: { role: UserRole; fullName: string })
           })}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          {/* Mobile-only quick links. Desktop already shows them as
-              pills in the main nav above, so hide them there to avoid
-              duplication. */}
+          {/* Settings lives in the header on mobile; Calendar moved
+              back to the footer at the owner's request. Desktop
+              already shows Settings in the pill nav above, so hide
+              this icon there to avoid duplication. */}
           {role === "bishopric" && (
-            <>
-              <Link
-                href="/events"
-                aria-label="Calendar"
-                className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-primary-foreground/90 hover:bg-white/10 hover:text-primary-foreground"
-              >
-                <CalendarDays className="w-5 h-5" />
-              </Link>
-              <Link
-                href="/settings"
-                aria-label="Settings"
-                className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-primary-foreground/90 hover:bg-white/10 hover:text-primary-foreground"
-              >
-                <Settings className="w-5 h-5" />
-              </Link>
-            </>
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-primary-foreground/90 hover:bg-white/10 hover:text-primary-foreground"
+            >
+              <Settings className="w-5 h-5" />
+            </Link>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger

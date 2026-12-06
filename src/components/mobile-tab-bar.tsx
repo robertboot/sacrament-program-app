@@ -13,9 +13,9 @@ const ITEMS = [
   { href: "/", label: "Planner", icon: CalendarDays, bishopricOnly: true },
   { href: "/speakers", label: "Speakers", icon: Users, bishopricOnly: true },
   { href: "/topics", label: "Topics", icon: BookOpen, bishopricOnly: true },
-  // Calendar (/events) and Settings moved to the header on mobile so
-  // the bottom bar can stay uncluttered with just the primary
-  // workstreams — Home, Planner, Speakers, Topics, Meetings.
+  // Settings lives in the header; Calendar (/events, the ward-event
+  // feed) stays in the footer alongside the other primary workstreams.
+  { href: "/events", label: "Calendar", icon: CalendarDays, bishopricOnly: true },
   { href: "/calendar", label: "Meetings", icon: CalendarCheck, bishopricOnly: true },
 ];
 
