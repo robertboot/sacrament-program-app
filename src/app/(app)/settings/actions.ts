@@ -273,6 +273,14 @@ export async function updateChoristerMember(
  * Delete a user entirely — revokes their auth access and removes their
  * profile via FK cascade. Used when replacing a bishopric or chorister
  * member so the previous person can no longer sign in.
+ *
+ * Three FKs on other tables point at profiles(id) without ON DELETE SET
+ * NULL: programs.conducting_id, speaking_assignments.asked_by, and
+ * assignment_status_history.changed_by. If any of those rows reference
+ * this user, Postgres refuses the auth delete and Supabase surfaces it
+ * as "Database error deleting user." Null them out first so the delete
+ * succeeds — the historical context (name, date) is preserved on the
+ * row itself, we just lose the back-pointer, which is harmless.
  */
 export async function removeMember(userId: string) {
   const auth = await requireBishopric();
@@ -280,6 +288,26 @@ export async function removeMember(userId: string) {
   if (userId === auth.callerId) return { error: "You can't remove yourself." };
 
   const admin = createServiceClient();
+
+  // Clear references that would otherwise block the delete.
+  const detaches = await Promise.all([
+    admin.from("programs").update({ conducting_id: null }).eq("conducting_id", userId),
+    admin
+      .from("speaking_assignments")
+      .update({ asked_by: null })
+      .eq("asked_by", userId),
+    admin
+      .from("assignment_status_history")
+      .update({ changed_by: null })
+      .eq("changed_by", userId),
+  ]);
+  const detachErr = detaches.find((r) => r.error)?.error;
+  if (detachErr) {
+    return {
+      error: `Couldn’t clear references to this member: ${detachErr.message}`,
+    };
+  }
+
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return { error: error.message };
   revalidatePath("/settings");
