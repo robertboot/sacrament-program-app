@@ -46,6 +46,7 @@ import {
 } from "@/lib/branch-timezone";
 import { availableSlotsForDate } from "@/lib/meeting-slots";
 import { CalendarMonthView } from "./calendar-month-view";
+import { MeetingsCouncilsToggle } from "@/components/meetings-councils-toggle";
 
 const DOW_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const NTH_NAMES = ["first", "second", "third", "fourth", "fifth"];
@@ -119,8 +120,9 @@ export function CalendarClient({
 
   return (
     <div className="space-y-5 pb-20">
+      <MeetingsCouncilsToggle />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Calendar</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Meetings</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Share a scheduling link with members, block off busy time, and
           see every upcoming meeting at a glance.

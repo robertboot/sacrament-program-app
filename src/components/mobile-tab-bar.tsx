@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { CalendarDays, Users, BookOpen, Megaphone, Settings, Home, ClipboardList } from "lucide-react";
+import { CalendarDays, Users, BookOpen, Settings, Home, CalendarCheck } from "lucide-react";
 import type { UserRole } from "@/lib/supabase/types";
 
 const ITEMS = [
@@ -13,9 +13,8 @@ const ITEMS = [
   { href: "/", label: "Planner", icon: CalendarDays, bishopricOnly: true },
   { href: "/speakers", label: "Speakers", icon: Users, bishopricOnly: true },
   { href: "/topics", label: "Topics", icon: BookOpen, bishopricOnly: true },
-  { href: "/events", label: "Events", icon: Megaphone, bishopricOnly: true },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays, bishopricOnly: true },
-  { href: "/councils", label: "Councils", icon: ClipboardList, bishopricOnly: true },
+  { href: "/events", label: "Calendar", icon: CalendarDays, bishopricOnly: true },
+  { href: "/calendar", label: "Meetings", icon: CalendarCheck, bishopricOnly: true },
   { href: "/settings", label: "Settings", icon: Settings, bishopricOnly: true },
 ];
 

@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CalendarDays, Users, BookOpen, Megaphone, Settings, LogOut, Home, ClipboardList } from "lucide-react";
+import { CalendarDays, Users, BookOpen, Settings, LogOut, Home, CalendarCheck } from "lucide-react";
 import { BrandWordmark } from "@/components/brand-mark";
 import { NotificationBell } from "@/components/notification-bell";
 import type { UserRole } from "@/lib/supabase/types";
@@ -25,9 +25,12 @@ const ITEMS = [
   { href: "/", label: "Planner", icon: CalendarDays, bishopricOnly: true },
   { href: "/speakers", label: "Speakers", icon: Users, bishopricOnly: true },
   { href: "/topics", label: "Topics", icon: BookOpen, bishopricOnly: true },
-  { href: "/events", label: "Events", icon: Megaphone, bishopricOnly: true },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays, bishopricOnly: true },
-  { href: "/councils", label: "Councils", icon: ClipboardList, bishopricOnly: true },
+  { href: "/events", label: "Calendar", icon: CalendarDays, bishopricOnly: true },
+  // "Meetings" covers both the booking surface (/calendar) and
+  // councils (/councils). A segmented toggle at the top of either
+  // page lets the leader swap between them without going back to the
+  // nav, so Councils no longer needs a separate top-level entry.
+  { href: "/calendar", label: "Meetings", icon: CalendarCheck, bishopricOnly: true },
   { href: "/settings", label: "Settings", icon: Settings, bishopricOnly: true },
 ];
 

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Plus, FileText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CollapsibleCard } from "@/components/collapsible-card";
+import { MeetingsCouncilsToggle } from "@/components/meetings-councils-toggle";
 import { createCouncilMeeting, deleteCouncilMeeting } from "./actions";
 import type { CouncilKind, CouncilMeeting } from "@/lib/supabase/types";
 
@@ -35,6 +36,7 @@ export function CouncilsList({ meetings }: { meetings: CouncilMeeting[] }) {
 
   return (
     <div className="space-y-5 pb-20">
+      <MeetingsCouncilsToggle />
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Councils</h1>
         <p className="text-sm text-muted-foreground mt-1">

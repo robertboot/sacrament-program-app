@@ -100,7 +100,7 @@ export function EventsClient({
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight">Events</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Calendar</h1>
           <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             <span>{initialEvents.length} on the calendar</span>
             <span aria-hidden>·</span>
