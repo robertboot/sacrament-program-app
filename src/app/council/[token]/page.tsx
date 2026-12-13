@@ -33,7 +33,20 @@ export default async function PublicCouncilPage({
   if (!meeting) notFound();
 
   const m = meeting as CouncilMeeting;
-  const [{ data: items }, { data: settings }, { data: hymn }] = await Promise.all([
+
+  // Temple-mentioning events in the next 6 months, used only on the
+  // BYC booklet's Notes panel.
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const sixMonthsOut = new Date();
+  sixMonthsOut.setMonth(sixMonthsOut.getMonth() + 6);
+  const sixMonthsOutIso = sixMonthsOut.toISOString().slice(0, 10);
+
+  const [
+    { data: items },
+    { data: settings },
+    { data: hymn },
+    { data: templeEvents },
+  ] = await Promise.all([
     sb
       .from("council_agenda_items")
       .select("*")
@@ -51,6 +64,14 @@ export default async function PublicCouncilPage({
           .eq("id", m.opening_hymn_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    sb
+      .from("events")
+      .select("title, event_date")
+      .not("event_date", "is", null)
+      .gte("event_date", todayIso)
+      .lte("event_date", sixMonthsOutIso)
+      .or("title.ilike.%temple%,description.ilike.%temple%")
+      .order("event_date", { ascending: true }),
   ]);
 
   const branchName =
@@ -66,6 +87,7 @@ export default async function PublicCouncilPage({
         meeting={m}
         items={(items ?? []) as CouncilAgendaItem[]}
         hymn={(hymn as Hymn | null) ?? null}
+        templeEvents={(templeEvents ?? []) as Array<{ title: string; event_date: string | null }>}
       />
     </>
   );

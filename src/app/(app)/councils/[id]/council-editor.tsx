@@ -59,11 +59,13 @@ export function CouncilEditor({
   meeting,
   items: initialItems,
   hymns,
+  templeEvents = [],
 }: {
   branchName: string;
   meeting: CouncilMeeting;
   items: CouncilAgendaItem[];
   hymns: Hymn[];
+  templeEvents?: Array<{ title: string; event_date: string | null }>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -268,8 +270,9 @@ export function CouncilEditor({
       },
       items,
       hymn: hymns.find((h) => h.id === draft.opening_hymn_id) ?? null,
+      templeEvents,
     }),
-    [branchName, meeting, draft, items, hymns],
+    [branchName, meeting, draft, items, hymns, templeEvents],
   );
 
   return (

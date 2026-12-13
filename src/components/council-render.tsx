@@ -5,11 +5,16 @@ import type {
   Hymn,
 } from "@/lib/supabase/types";
 
+export type CouncilTempleEvent = { title: string; event_date: string | null };
+
 export type CouncilRenderData = {
   branchName: string;
   meeting: CouncilMeeting;
   items: CouncilAgendaItem[];
   hymn: Hymn | null;
+  /** Upcoming temple events (BYC only — printed at the top of the
+   *  Notes panel so the youth see trips they can plan around). */
+  templeEvents?: CouncilTempleEvent[];
 };
 
 /**
@@ -129,7 +134,12 @@ function BranchCouncilAgenda({
   );
 }
 
-function BycBooklet({ branchName, meeting, items }: CouncilRenderData) {
+function BycBooklet({
+  branchName,
+  meeting,
+  items,
+  templeEvents = [],
+}: CouncilRenderData) {
   const activityDateLabel = meeting.activity_date
     ? formatShort(meeting.activity_date)
     : "Wed, [date]";
@@ -147,7 +157,30 @@ function BycBooklet({ branchName, meeting, items }: CouncilRenderData) {
       <div className="byc-page">
         <div className="byc-half byc-half-notes">
           <h2 className="byc-panel-title">Notes</h2>
-          <RuledLines count={28} />
+          {templeEvents.length > 0 && (
+            <div className="mb-2 text-[8pt]">
+              <div className="font-semibold text-[#1e3a5f]">
+                Upcoming temple trips
+              </div>
+              <ul className="space-y-0.5 mt-0.5">
+                {templeEvents.map((t, i) => (
+                  <li key={`temple-${i}`} className="flex gap-1.5">
+                    <span className="text-[#666] shrink-0">•</span>
+                    <span>
+                      <span className="font-medium">{t.title}</span>
+                      {t.event_date && (
+                        <span className="text-[#666]">
+                          {" "}
+                          — {formatShort(t.event_date)}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <RuledLines count={templeEvents.length > 0 ? 24 : 28} />
           <div className="byc-watermark" aria-hidden />
         </div>
         <div className="byc-fold" aria-hidden />
