@@ -1,25 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 
 /**
- * Two code paths because iOS Safari can't be trusted to print from a
- * home-screen PWA:
+ * Printing out of an iOS home-screen PWA is a mess:
  *
- *   * Regular browser (desktop Safari / Chrome / Firefox, or iPhone
- *     Safari): render a plain button → window.print() on click.
- *   * Installed PWA (standalone mode on iOS or Android): render an
- *     anchor <a target="_blank" href="?autoprint=1">. iOS allows
- *     anchor-based new-tab navigation from a PWA (unlike scripted
- *     window.open, which it often blocks). On the destination page
- *     AutoPrintOnMount watches for ?autoprint=1 and surfaces a big
- *     tap-to-print banner — programmatic window.print() in a load
- *     effect is blocked by iOS, but a tap on that banner counts as
- *     a user gesture and fires the print dialog.
+ *   * Scripted `window.print()` from standalone mode is silently
+ *     refused.
+ *   * `<a target="_blank">` with a same-origin href doesn't escape to
+ *     Safari — iOS opens a short-lived in-PWA modal and dismisses it,
+ *     which is what the owner kept seeing as "screen goes blank then
+ *     comes back."
+ *
+ * What actually works is the iOS share sheet, which every PWA can
+ * invoke via `navigator.share`. The share sheet includes both Print
+ * (AirPrint) and Open in Safari, so one tap on Print prints, and the
+ * user never has to leave the app.
+ *
+ * On a regular (non-PWA) browser we keep the direct `window.print()`
+ * path — no share sheet needed there, and the extra UI would be noise.
  */
 export function PrintTrigger({
   label = "Print",
@@ -32,41 +34,48 @@ export function PrintTrigger({
   size?: ComponentProps<typeof Button>["size"];
   className?: string;
 }) {
+  const [canShare, setCanShare] = useState(false);
   const [isStandalone, setStandalone] = useState(false);
-  const [href, setHref] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const nav = window.navigator as Navigator & { standalone?: boolean };
-    const standalone =
+    setStandalone(
       nav.standalone === true ||
-      window.matchMedia?.("(display-mode: standalone)")?.matches ||
-      false;
-    setStandalone(standalone);
-    if (standalone) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("autoprint", "1");
-      setHref(url.toString());
-    }
+        window.matchMedia?.("(display-mode: standalone)")?.matches ||
+        false,
+    );
+    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
   }, []);
 
-  if (isStandalone && href) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className={cn(buttonVariants({ variant, size }), className)}
-      >
-        <Printer className="w-4 h-4" />
-        {label}
-      </a>
-    );
+  async function onPrint() {
+    // In the installed PWA, prefer the system share sheet — it's the
+    // only path on iOS that reliably reaches AirPrint from standalone
+    // mode. Fall back to window.print() if the browser doesn't expose
+    // navigator.share, and on the regular browser skip the share
+    // detour entirely.
+    if (isStandalone && canShare) {
+      try {
+        await navigator.share({
+          title: document.title,
+          url: window.location.href,
+        });
+        return;
+      } catch {
+        // User cancelled the share sheet, or share threw — fall through
+        // to window.print() as a best-effort last resort.
+      }
+    }
+    try {
+      window.print();
+    } catch {
+      // Nothing more we can do from client code.
+    }
   }
 
   return (
     <Button
-      onClick={() => window.print()}
+      onClick={onPrint}
       variant={variant}
       size={size}
       className={className}
