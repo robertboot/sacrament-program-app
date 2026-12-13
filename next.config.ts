@@ -17,6 +17,17 @@ const nextConfig: NextConfig = {
   // serverless runtime loads them directly from node_modules. Without
   // this, the function's cold-start blows past the Vercel size limit.
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  // Vercel's build traces package JS files into the function bundle
+  // but by default doesn't include binary assets or siblings referenced
+  // only via `require.resolve` / runtime inflation. @sparticuz/chromium
+  // keeps its compressed binary payload under its own `bin/` directory;
+  // list it explicitly so the deployed /api/pdf function can inflate it.
+  outputFileTracingIncludes: {
+    "/api/pdf": [
+      "./node_modules/@sparticuz/chromium/bin/**",
+      "./node_modules/@sparticuz/chromium/build/**",
+    ],
+  },
   // Public share pages must never be cached by the browser — otherwise a
   // home-screen bookmark on a phone keeps serving the first HTML it ever
   // loaded and the bishop's later updates never show up.
