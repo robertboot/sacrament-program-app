@@ -74,14 +74,25 @@ export function PrintTrigger({
   }
 
   return (
-    <Button
-      onClick={onPrint}
-      variant={variant}
-      size={size}
-      className={className}
-    >
-      <Printer className="w-4 h-4" />
-      {label}
-    </Button>
+    <div className="inline-flex flex-col items-start gap-0.5">
+      <Button
+        onClick={onPrint}
+        variant={variant}
+        size={size}
+        className={className}
+      >
+        <Printer className="w-4 h-4" />
+        {label}
+      </Button>
+      {isStandalone && canShare && (
+        // iOS hides "Print" below the top rows of its share sheet —
+        // first-time users don't know to scroll or tap View More to
+        // find it. One-line hint shown only in the installed PWA.
+        <p className="text-[10px] text-muted-foreground max-w-[14rem] leading-tight no-print">
+          iOS will open its share menu — tap <strong>Print</strong>
+          {" "}(under View More) or <strong>Open in Safari</strong>.
+        </p>
+      )}
+    </div>
   );
 }
