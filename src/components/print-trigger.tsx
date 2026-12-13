@@ -73,6 +73,13 @@ export function PrintTrigger({
     }
   }
 
+  // In standalone mode the button label ends up driving a Safari
+  // handoff, not a direct print — make that honest so the first tap
+  // isn't confusing. On the regular browser (desktop Safari / Chrome
+  // / iPhone Safari outside the PWA) it's still a plain Print.
+  const buttonLabel =
+    isStandalone && canShare ? `${label} (opens Safari)` : label;
+
   return (
     <div className="inline-flex flex-col items-start gap-0.5">
       <Button
@@ -82,7 +89,7 @@ export function PrintTrigger({
         className={className}
       >
         <Printer className="w-4 h-4" />
-        {label}
+        {buttonLabel}
       </Button>
       {isStandalone && canShare && (
         // The Web Share API share sheet iOS pops here deliberately
@@ -91,9 +98,9 @@ export function PrintTrigger({
         // button → Print. Spell it out so the owner doesn't keep
         // hunting for Print in this sheet.
         <p className="text-[10px] text-muted-foreground max-w-[16rem] leading-tight no-print">
-          Tap <strong>Open in Safari</strong>, then use Safari’s share
-          icon (top right) → <strong>Print</strong>. iOS hides Print
-          from this app’s share sheet.
+          Share menu opens — tap <strong>Open in Safari</strong>, then
+          hit Print from Safari’s toolbar. iOS doesn’t let web apps
+          print directly.
         </p>
       )}
     </div>
