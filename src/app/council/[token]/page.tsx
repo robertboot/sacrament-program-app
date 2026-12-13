@@ -3,11 +3,16 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { CouncilRender } from "@/components/council-render";
 import { CouncilPrintStyles } from "@/components/council-print-styles";
 import { ShareHeader } from "./share-header";
+import { qrSvg } from "@/lib/qr";
 import type {
   CouncilAgendaItem,
   CouncilMeeting,
   Hymn,
 } from "@/lib/supabase/types";
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://sacrament-program-app.vercel.app";
 
 export const metadata = {
   title: "Council agenda",
@@ -64,19 +69,28 @@ export default async function PublicCouncilPage({
           .eq("id", m.opening_hymn_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // Youth temple events only (see councils/[id]/page.tsx for the
+    // same filter + rationale).
     sb
       .from("events")
       .select("title, event_date")
       .not("event_date", "is", null)
       .gte("event_date", todayIso)
       .lte("event_date", sixMonthsOutIso)
-      .or("title.ilike.%temple%,description.ilike.%temple%")
+      .or(
+        "and(title.ilike.%youth%,title.ilike.%temple%),and(description.ilike.%youth%,description.ilike.%temple%)",
+      )
       .order("event_date", { ascending: true }),
   ]);
 
   const branchName =
     (settings as { branch_name: string | null } | null)?.branch_name ??
     "Talladega";
+
+  // Same QR as the editor's preview: BYC only (see councils/[id]/page.tsx).
+  const shareUrl =
+    m.kind === "byc" ? `${SITE_URL}/council/${m.share_token}` : null;
+  const shareQrSvg = shareUrl ? await qrSvg(shareUrl, 140) : null;
 
   return (
     <>
@@ -88,6 +102,8 @@ export default async function PublicCouncilPage({
         items={(items ?? []) as CouncilAgendaItem[]}
         hymn={(hymn as Hymn | null) ?? null}
         templeEvents={(templeEvents ?? []) as Array<{ title: string; event_date: string | null }>}
+        shareQrSvg={shareQrSvg}
+        shareUrl={shareUrl}
       />
     </>
   );

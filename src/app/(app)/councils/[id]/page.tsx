@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CouncilEditor } from "./council-editor";
+import { qrSvg } from "@/lib/qr";
 import type {
   CouncilAgendaItem,
   CouncilMeeting,
@@ -8,6 +9,10 @@ import type {
 } from "@/lib/supabase/types";
 
 type TempleEvent = { title: string; event_date: string | null };
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://sacrament-program-app.vercel.app";
 
 export const metadata = { title: "Council agenda — Rota" };
 
@@ -56,13 +61,20 @@ export default async function CouncilEditorPage({
       .select("branch_name")
       .eq("id", 1)
       .maybeSingle(),
+    // Youth temple events only — require both "youth" and "temple" to
+    // appear in the same field (title or description) so adult-only
+    // temple sessions, temple-recommend-interview pushes, etc. don't
+    // land on the BYC booklet. Catches "Youth Temple Trip", "Youth
+    // Temple Baptisms", "Stake Youth Temple Night", etc.
     supabase
       .from("events")
       .select("title, description, event_date")
       .not("event_date", "is", null)
       .gte("event_date", todayIso)
       .lte("event_date", sixMonthsOutIso)
-      .or("title.ilike.%temple%,description.ilike.%temple%")
+      .or(
+        "and(title.ilike.%youth%,title.ilike.%temple%),and(description.ilike.%youth%,description.ilike.%temple%)",
+      )
       .order("event_date", { ascending: true }),
   ]);
   if (profile?.role !== "bishopric") redirect("/home");
@@ -72,13 +84,25 @@ export default async function CouncilEditorPage({
     (settings as { branch_name: string | null } | null)?.branch_name ??
     "Talladega";
 
+  // BYC booklet carries a QR to the public share URL so youth can scan
+  // rather than carry a paper copy. Branch Council doesn't get one — a
+  // single-page agenda doesn't benefit.
+  const m = meeting as CouncilMeeting;
+  const shareUrl =
+    m.kind === "byc" && m.share_token
+      ? `${SITE_URL}/council/${m.share_token}`
+      : null;
+  const shareQrSvg = shareUrl ? await qrSvg(shareUrl, 140) : null;
+
   return (
     <CouncilEditor
       branchName={branchName}
-      meeting={meeting as CouncilMeeting}
+      meeting={m}
       items={(items ?? []) as CouncilAgendaItem[]}
       hymns={(hymns ?? []) as Hymn[]}
       templeEvents={(templeEvents ?? []) as TempleEvent[]}
+      shareQrSvg={shareQrSvg}
+      shareUrl={shareUrl}
     />
   );
 }

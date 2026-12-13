@@ -15,6 +15,13 @@ export type CouncilRenderData = {
   /** Upcoming temple events (BYC only — printed at the top of the
    *  Notes panel so the youth see trips they can plan around). */
   templeEvents?: CouncilTempleEvent[];
+  /** Pre-rendered <svg>...</svg> for the public share URL. BYC booklet
+   *  prints it under the temple trips so youth can scan instead of
+   *  carrying a paper copy. Pre-generating on the server keeps this
+   *  component synchronous. */
+  shareQrSvg?: string | null;
+  /** The URL the QR encodes, printed as a tiny caption under it. */
+  shareUrl?: string | null;
 };
 
 /**
@@ -139,6 +146,8 @@ function BycBooklet({
   meeting,
   items,
   templeEvents = [],
+  shareQrSvg,
+  shareUrl,
 }: CouncilRenderData) {
   const activityDateLabel = meeting.activity_date
     ? formatShort(meeting.activity_date)
@@ -160,7 +169,7 @@ function BycBooklet({
           {templeEvents.length > 0 && (
             <div className="mb-2 text-[8pt]">
               <div className="font-semibold text-[#1e3a5f]">
-                Upcoming temple trips
+                Upcoming youth temple trips
               </div>
               <ul className="space-y-0.5 mt-0.5">
                 {templeEvents.map((t, i) => (
@@ -180,7 +189,30 @@ function BycBooklet({
               </ul>
             </div>
           )}
-          <RuledLines count={templeEvents.length > 0 ? 24 : 28} />
+          {shareQrSvg && shareUrl && (
+            <div className="mb-2 flex items-start gap-2">
+              <div
+                className="shrink-0 w-[70px] h-[70px]"
+                aria-label="Scan to open this agenda on your phone"
+                // qrSvg returns a complete <svg> element; drop it in raw so
+                // Puppeteer renders it to PDF without a React/canvas dep.
+                dangerouslySetInnerHTML={{ __html: shareQrSvg }}
+              />
+              <div className="text-[7pt] text-[#666] leading-snug">
+                <div className="font-semibold text-[#1e3a5f]">
+                  Scan for this agenda
+                </div>
+                <div className="break-all">{shareUrl.replace(/^https?:\/\//, "")}</div>
+              </div>
+            </div>
+          )}
+          <RuledLines
+            count={
+              28 -
+              (templeEvents.length > 0 ? 4 : 0) -
+              (shareQrSvg ? 4 : 0)
+            }
+          />
           <div className="byc-watermark" aria-hidden />
         </div>
         <div className="byc-fold" aria-hidden />
