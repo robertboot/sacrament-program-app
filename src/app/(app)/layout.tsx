@@ -25,7 +25,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <PullToRefresh />
       <VersionCheck />
       <AppNav role={profile.role} fullName={profile.full_name} />
-      <main className="flex-1 mx-auto max-w-5xl w-full px-4 py-6 pb-24 md:pb-6">
+      {/* Print overrides reset the page frame so PDF generation (Puppeteer
+          hits these routes directly) renders the printable surface
+          edge-to-edge — the BYC booklet is 11in wide and max-w-5xl
+          would clip it otherwise. */}
+      <main className="flex-1 mx-auto max-w-5xl w-full px-4 py-6 pb-24 md:pb-6 print:max-w-none print:p-0 print:m-0">
         {children}
       </main>
       <MobileTabBar role={profile.role} />

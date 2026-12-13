@@ -58,7 +58,7 @@ export function AppNav({ role, fullName }: { role: UserRole; fullName: string })
   const visibleItems = ITEMS.filter((i) => role === "bishopric" || !i.bishopricOnly);
 
   return (
-    <header className="sticky top-0 bg-primary text-primary-foreground z-30 shadow-sm">
+    <header className="sticky top-0 bg-primary text-primary-foreground z-30 shadow-sm no-print">
       <div
         className="mx-auto max-w-5xl px-4 h-14 flex items-center gap-2"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
