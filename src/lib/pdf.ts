@@ -9,12 +9,37 @@ import puppeteer, { type Browser } from "puppeteer-core";
  * recycles the process between calls, so there's nothing to reuse.
  */
 async function launchBrowser(): Promise<Browser> {
-  return puppeteer.launch({
-    args: chromium.args,
-    executablePath: await chromium.executablePath(),
-    headless: true,
-    defaultViewport: { width: 1280, height: 1024 },
-  });
+  // @sparticuz/chromium inflates the compressed binary into /tmp on
+  // first call. On cold starts the file handle sometimes isn't fully
+  // closed by the time puppeteer tries to spawn the binary, which
+  // surfaces as `spawn ETXTBSY`. Resolve the path, give the writer a
+  // moment to settle, then retry on that specific error.
+  const executablePath = await chromium.executablePath();
+
+  async function tryLaunch(): Promise<Browser> {
+    return puppeteer.launch({
+      args: chromium.args,
+      executablePath,
+      headless: true,
+      defaultViewport: { width: 1280, height: 1024 },
+    });
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await tryLaunch();
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException)?.code;
+      const msg = e instanceof Error ? e.message : String(e);
+      if (code === "ETXTBSY" || /ETXTBSY/.test(msg)) {
+        await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+        continue;
+      }
+      throw e;
+    }
+  }
+  // Fell through all retries — one last attempt whose error surfaces.
+  return tryLaunch();
 }
 
 /**
