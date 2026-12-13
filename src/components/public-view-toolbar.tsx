@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Eye, Printer, Share2 } from "lucide-react";
+import { ArrowLeft, Eye, Share2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PrintTrigger } from "@/components/print-trigger";
 
 /**
  * Toolbar shown above the printed bulletin on the public share page.
@@ -23,6 +25,7 @@ export function PublicViewToolbar({
   conductorHref?: string | null;
 }) {
   const [pending, setPending] = useState(false);
+  const path = usePathname() ?? "";
 
   function close() {
     // close() only works for tabs opened via script. If it fails, fall back.
@@ -91,10 +94,7 @@ export function PublicViewToolbar({
             Conductor view
           </Link>
         )}
-        <Button size="sm" onClick={() => window.print()}>
-          <Printer className="w-4 h-4" />
-          Print
-        </Button>
+        <PrintTrigger size="sm" pdfPath={path} />
         <Button variant="outline" size="sm" onClick={share} disabled={pending}>
           <Share2 className="w-4 h-4" />
           Share

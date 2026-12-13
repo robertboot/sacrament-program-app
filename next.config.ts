@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns"],
   },
+  // Keep Chromium + puppeteer-core out of the Next.js bundle; the
+  // serverless runtime loads them directly from node_modules. Without
+  // this, the function's cold-start blows past the Vercel size limit.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
   // Public share pages must never be cached by the browser — otherwise a
   // home-screen bookmark on a phone keeps serving the first HTML it ever
   // loaded and the bishop's later updates never show up.

@@ -16,6 +16,7 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/ics") ||
     path.startsWith("/api/sms/") ||
     path.startsWith("/api/cron/") ||
+    path.startsWith("/api/pdf") ||
     path === "/privacy" ||
     path === "/terms" ||
     path === "/favicon.ico";

@@ -278,7 +278,11 @@ export default async function ViewProgramPage({
                 Public view
               </Link>
             )}
-            <PrintTrigger variant="outline" size="sm" />
+            <PrintTrigger
+              variant="outline"
+              size="sm"
+              pdfPath={`/programs/${id}/view`}
+            />
           </div>
           {isBishopric && (
             <div className="mt-3">

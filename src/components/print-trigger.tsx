@@ -3,106 +3,132 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
+import { toast } from "sonner";
 import type { ComponentProps } from "react";
 
 /**
- * Printing out of an iOS home-screen PWA is a mess:
+ * Print entry point for every printable surface in the app.
  *
- *   * Scripted `window.print()` from standalone mode is silently
- *     refused.
- *   * `<a target="_blank">` with a same-origin href doesn't escape to
- *     Safari — iOS opens a short-lived in-PWA modal and dismisses it,
- *     which is what the owner kept seeing as "screen goes blank then
- *     comes back."
+ *   * If `pdfPath` is provided (the normal case now), the button
+ *     fetches a server-rendered PDF from /api/pdf, then shares the
+ *     resulting file via the Web Share API. iOS's share sheet treats
+ *     a File share differently from a URL share — Print and Save to
+ *     Files sit at the top of the sheet with native AirPrint. Works
+ *     inside the installed PWA where window.print() silently fails.
+ *   * Without `pdfPath` (desktop / legacy callers), falls back to
+ *     plain `window.print()`.
  *
- * What actually works is the iOS share sheet, which every PWA can
- * invoke via `navigator.share`. The share sheet includes both Print
- * (AirPrint) and Open in Safari, so one tap on Print prints, and the
- * user never has to leave the app.
- *
- * On a regular (non-PWA) browser we keep the direct `window.print()`
- * path — no share sheet needed there, and the extra UI would be noise.
+ * The PDF is generated server-side by Puppeteer against the same route
+ * the user is viewing, so what comes out matches the on-screen preview
+ * exactly — @page rules, print-only sections, the whole print CSS.
  */
 export function PrintTrigger({
   label = "Print",
   variant = "default",
   size = "default",
   className,
+  pdfPath,
 }: {
   label?: string;
   variant?: ComponentProps<typeof Button>["variant"];
   size?: ComponentProps<typeof Button>["size"];
   className?: string;
+  /** Path to render as PDF (e.g. "/programs/abc/view"). When set, the
+   *  button generates a PDF and shares it; when omitted, it calls
+   *  window.print() directly like the old button. */
+  pdfPath?: string;
 }) {
-  const [canShare, setCanShare] = useState(false);
-  const [isStandalone, setStandalone] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [canShareFile, setCanShareFile] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const nav = window.navigator as Navigator & { standalone?: boolean };
-    setStandalone(
-      nav.standalone === true ||
-        window.matchMedia?.("(display-mode: standalone)")?.matches ||
-        false,
-    );
-    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
+    if (typeof window === "undefined" || typeof navigator === "undefined") return;
+    // navigator.canShare with a probe File tells us whether the share
+    // sheet will actually accept files on this device.
+    const canShare =
+      typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function";
+    if (!canShare) {
+      setCanShareFile(false);
+      return;
+    }
+    try {
+      const probe = new File(["x"], "probe.pdf", { type: "application/pdf" });
+      setCanShareFile(navigator.canShare({ files: [probe] }));
+    } catch {
+      setCanShareFile(false);
+    }
   }, []);
 
   async function onPrint() {
-    // In the installed PWA, prefer the system share sheet — it's the
-    // only path on iOS that reliably reaches AirPrint from standalone
-    // mode. Fall back to window.print() if the browser doesn't expose
-    // navigator.share, and on the regular browser skip the share
-    // detour entirely.
-    if (isStandalone && canShare) {
+    // No PDF route configured → stay on the window.print() path so we
+    // don't regress callers that haven't passed pdfPath yet.
+    if (!pdfPath) {
       try {
-        await navigator.share({
-          title: document.title,
-          url: window.location.href,
-        });
-        return;
+        window.print();
       } catch {
-        // User cancelled the share sheet, or share threw — fall through
-        // to window.print() as a best-effort last resort.
+        // nothing more to do
       }
+      return;
     }
+    setPending(true);
     try {
-      window.print();
-    } catch {
-      // Nothing more we can do from client code.
+      const r = await fetch(
+        `/api/pdf?path=${encodeURIComponent(pdfPath)}`,
+        { cache: "no-store" },
+      );
+      if (!r.ok) {
+        const body = await r.text().catch(() => "");
+        throw new Error(body || `PDF server returned ${r.status}`);
+      }
+      const blob = await r.blob();
+      const file = new File([blob], suggestedFilename(pdfPath), {
+        type: "application/pdf",
+      });
+      if (canShareFile) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: suggestedFilename(pdfPath),
+          });
+          return;
+        } catch {
+          // user cancelled share, or share threw — fall through to
+          // the open-in-new-tab fallback below
+        }
+      }
+      // Fallback: open the blob in a new tab so the user can print or
+      // save from their browser's PDF viewer.
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+      // Revoke later so the tab has time to load it.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      toast.error(`Couldn’t generate PDF: ${msg}`);
+    } finally {
+      setPending(false);
     }
   }
 
-  // In standalone mode the button label ends up driving a Safari
-  // handoff, not a direct print — make that honest so the first tap
-  // isn't confusing. On the regular browser (desktop Safari / Chrome
-  // / iPhone Safari outside the PWA) it's still a plain Print.
-  const buttonLabel =
-    isStandalone && canShare ? `${label} (opens Safari)` : label;
-
   return (
-    <div className="inline-flex flex-col items-start gap-0.5">
-      <Button
-        onClick={onPrint}
-        variant={variant}
-        size={size}
-        className={className}
-      >
-        <Printer className="w-4 h-4" />
-        {buttonLabel}
-      </Button>
-      {isStandalone && canShare && (
-        // The Web Share API share sheet iOS pops here deliberately
-        // omits Print (it's a system action, not a share target), so
-        // the reliable path is Open in Safari → Safari's own Share
-        // button → Print. Spell it out so the owner doesn't keep
-        // hunting for Print in this sheet.
-        <p className="text-[10px] text-muted-foreground max-w-[16rem] leading-tight no-print">
-          Share menu opens — tap <strong>Open in Safari</strong>, then
-          hit Print from Safari’s toolbar. iOS doesn’t let web apps
-          print directly.
-        </p>
-      )}
-    </div>
+    <Button
+      onClick={onPrint}
+      variant={variant}
+      size={size}
+      className={className}
+      disabled={pending}
+    >
+      <Printer className="w-4 h-4" />
+      {pending ? "Preparing PDF…" : label}
+    </Button>
   );
+}
+
+function suggestedFilename(path: string): string {
+  const slug = path
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/[^a-z0-9]+/gi, "-")
+    .toLowerCase();
+  return `${slug || "rota"}.pdf`;
 }

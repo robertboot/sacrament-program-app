@@ -306,7 +306,7 @@ export function CouncilEditor({
       </div>
 
       <div className="no-print flex flex-wrap gap-2">
-        <PrintTrigger variant="outline" />
+        <PrintTrigger variant="outline" pdfPath={`/councils/${meeting.id}`} />
         <Button variant="outline" onClick={copyShareLink}>
           <Share2 className="w-4 h-4" /> Copy share link
         </Button>
@@ -550,7 +550,12 @@ export function CouncilEditor({
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Preview
           </span>
-          <PrintTrigger variant="outline" size="sm" className="ml-auto" />
+          <PrintTrigger
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            pdfPath={`/councils/${meeting.id}`}
+          />
         </div>
         {/* overflow-x-auto is the safety net for the BYC booklet, which
             is 11in wide. council-print-styles shrinks it with zoom on
