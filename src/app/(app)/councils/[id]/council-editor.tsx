@@ -10,7 +10,6 @@ import {
   Eye,
   History,
   Plus,
-  Printer,
   RefreshCw,
   Save,
   Share2,
@@ -24,6 +23,7 @@ import { CollapsibleCard } from "@/components/collapsible-card";
 import { HymnPicker } from "@/components/hymn-picker";
 import { CouncilRender } from "@/components/council-render";
 import { CouncilPrintStyles } from "@/components/council-print-styles";
+import { PrintTrigger } from "@/components/print-trigger";
 import {
   addAgendaItem,
   copyItemsFromLastMeeting,
@@ -306,9 +306,7 @@ export function CouncilEditor({
       </div>
 
       <div className="no-print flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => window.print()}>
-          <Printer className="w-4 h-4" /> Print
-        </Button>
+        <PrintTrigger variant="outline" />
         <Button variant="outline" onClick={copyShareLink}>
           <Share2 className="w-4 h-4" /> Copy share link
         </Button>
@@ -552,14 +550,7 @@ export function CouncilEditor({
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Preview
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto"
-            onClick={() => window.print()}
-          >
-            <Printer className="w-3.5 h-3.5" /> Print
-          </Button>
+          <PrintTrigger variant="outline" size="sm" className="ml-auto" />
         </div>
         {/* overflow-x-auto is the safety net for the BYC booklet, which
             is 11in wide. council-print-styles shrinks it with zoom on
