@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { CouncilMobile } from "@/components/council-mobile";
 import { ShareHeader } from "./share-header";
 import type {
@@ -84,9 +84,22 @@ export default async function PublicCouncilPage({
     (settings as { branch_name: string | null } | null)?.branch_name ??
     "Talladega";
 
+  // Leaders who followed "View shared" from the editor get a back
+  // link so they aren't trapped on the mobile view. Anonymous youth
+  // who scanned the booklet QR see just the kind label.
+  // getClaims() is a local JWT verify — no extra round-trip — and
+  // the token itself still gates data access, so this is purely a
+  // UI nicety.
+  const authed = await createClient();
+  const { data: claimsData } = await authed.auth.getClaims();
+  const backHref = claimsData?.claims?.sub ? `/councils/${m.id}` : null;
+
   return (
     <>
-      <ShareHeader kindLabel={m.kind === "branch_council" ? "Branch Council" : "BYC"} />
+      <ShareHeader
+        kindLabel={m.kind === "branch_council" ? "Branch Council" : "BYC"}
+        backHref={backHref}
+      />
       <CouncilMobile
         branchName={branchName}
         meeting={m}

@@ -321,7 +321,6 @@ export function CouncilEditor({
         </Button>
         <Link
           href={`/council/${meeting.share_token}`}
-          target="_blank"
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border bg-background hover:bg-accent text-sm"
         >
           <Eye className="w-4 h-4" /> View shared
