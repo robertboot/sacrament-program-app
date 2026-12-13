@@ -1,9 +1,26 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Printer } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 
+/**
+ * Two code paths because iOS Safari can't be trusted to print from a
+ * home-screen PWA:
+ *
+ *   * Regular browser (desktop Safari / Chrome / Firefox, or iPhone
+ *     Safari): render a plain button → window.print() on click.
+ *   * Installed PWA (standalone mode on iOS or Android): render an
+ *     anchor <a target="_blank" href="?autoprint=1">. iOS allows
+ *     anchor-based new-tab navigation from a PWA (unlike scripted
+ *     window.open, which it often blocks). On the destination page
+ *     AutoPrintOnMount watches for ?autoprint=1 and surfaces a big
+ *     tap-to-print banner — programmatic window.print() in a load
+ *     effect is blocked by iOS, but a tap on that banner counts as
+ *     a user gesture and fires the print dialog.
+ */
 export function PrintTrigger({
   label = "Print",
   variant = "default",
@@ -15,9 +32,41 @@ export function PrintTrigger({
   size?: ComponentProps<typeof Button>["size"];
   className?: string;
 }) {
+  const [isStandalone, setStandalone] = useState(false);
+  const [href, setHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    const standalone =
+      nav.standalone === true ||
+      window.matchMedia?.("(display-mode: standalone)")?.matches ||
+      false;
+    setStandalone(standalone);
+    if (standalone) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("autoprint", "1");
+      setHref(url.toString());
+    }
+  }, []);
+
+  if (isStandalone && href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className={cn(buttonVariants({ variant, size }), className)}
+      >
+        <Printer className="w-4 h-4" />
+        {label}
+      </a>
+    );
+  }
+
   return (
     <Button
-      onClick={handlePrintClick}
+      onClick={() => window.print()}
       variant={variant}
       size={size}
       className={className}
@@ -26,26 +75,4 @@ export function PrintTrigger({
       {label}
     </Button>
   );
-}
-
-/**
- * iOS Safari in standalone (installed-PWA) mode silently refuses
- * `window.print()` — the button looks tapped and nothing happens.
- * Workaround: hand off to Safari by opening the same URL in a new
- * tab with ?autoprint=1, which the destination page honors by
- * firing print() on load (see auto-print handler in view/page.tsx
- * and p/_lib/render-published.tsx).
- */
-function handlePrintClick() {
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  const isStandalone =
-    nav.standalone === true ||
-    window.matchMedia?.("(display-mode: standalone)")?.matches;
-  if (isStandalone) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("autoprint", "1");
-    window.open(url.toString(), "_blank");
-    return;
-  }
-  window.print();
 }
