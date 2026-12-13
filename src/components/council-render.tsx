@@ -423,6 +423,8 @@ function RuledLines({ count }: { count: number }) {
   );
 }
 
+export { bycStandardItems, stripTrailingUnit, formatDateTitle, formatShort, splitBullets, formatHymn };
+
 function splitBullets(text: string): string[] {
   return text
     .split(/\n+/)

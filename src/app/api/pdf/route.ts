@@ -57,14 +57,13 @@ export async function GET(request: NextRequest) {
 function isAllowedPrintPath(path: string): boolean {
   if (!path.startsWith("/")) return false;
   // Conductor view (/programs/<id>/view), public bulletin (/p/<token>
-  // and /p/now), council editor (/councils/<id>), public council share
-  // (/council/<token>). Explicit allowlist — no wildcards into the
-  // rest of the app surface.
+  // and /p/now), council editor (/councils/<id>). /council/<token>
+  // is NOT printable — it's the mobile read-out behind the QR.
+  // Explicit allowlist — no wildcards into the rest of the app surface.
   return (
     /^\/programs\/[^/]+\/view$/.test(path) ||
     /^\/p\/[^/]+$/.test(path) ||
-    /^\/councils\/[^/]+$/.test(path) ||
-    /^\/council\/[^/]+$/.test(path)
+    /^\/councils\/[^/]+$/.test(path)
   );
 }
 

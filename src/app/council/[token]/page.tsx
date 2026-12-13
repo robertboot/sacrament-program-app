@@ -1,27 +1,26 @@
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
-import { CouncilRender } from "@/components/council-render";
-import { CouncilPrintStyles } from "@/components/council-print-styles";
+import { CouncilMobile } from "@/components/council-mobile";
 import { ShareHeader } from "./share-header";
-import { qrSvg } from "@/lib/qr";
 import type {
   CouncilAgendaItem,
   CouncilMeeting,
   Hymn,
 } from "@/lib/supabase/types";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://sacrament-program-app.vercel.app";
-
 export const metadata = {
   title: "Council agenda",
   robots: { index: false, follow: false },
 };
 
-// The share URL is anon-accessible (same model as /p/<token> for the
-// sacrament bulletin). We use the service client because there's no
-// anon RLS policy on council_meetings — the token itself is the gate.
+// Anon-accessible by share_token (same model as /p/<token> for the
+// sacrament bulletin) — the token itself is the gate, so we use the
+// service client.
+//
+// This route is the target of the BYC booklet's QR code; it is a
+// mobile read-out and not meant to be printed. Leaders print the
+// folded booklet from the editor instead (which uses CouncilRender +
+// /api/pdf).
 export default async function PublicCouncilPage({
   params,
 }: {
@@ -39,8 +38,6 @@ export default async function PublicCouncilPage({
 
   const m = meeting as CouncilMeeting;
 
-  // Temple-mentioning events in the next 6 months, used only on the
-  // BYC booklet's Notes panel.
   const todayIso = new Date().toISOString().slice(0, 10);
   const sixMonthsOut = new Date();
   sixMonthsOut.setMonth(sixMonthsOut.getMonth() + 6);
@@ -87,23 +84,15 @@ export default async function PublicCouncilPage({
     (settings as { branch_name: string | null } | null)?.branch_name ??
     "Talladega";
 
-  // Same QR as the editor's preview: BYC only (see councils/[id]/page.tsx).
-  const shareUrl =
-    m.kind === "byc" ? `${SITE_URL}/council/${m.share_token}` : null;
-  const shareQrSvg = shareUrl ? await qrSvg(shareUrl, 140) : null;
-
   return (
     <>
-      <CouncilPrintStyles kind={m.kind} />
       <ShareHeader kindLabel={m.kind === "branch_council" ? "Branch Council" : "BYC"} />
-      <CouncilRender
+      <CouncilMobile
         branchName={branchName}
         meeting={m}
         items={(items ?? []) as CouncilAgendaItem[]}
         hymn={(hymn as Hymn | null) ?? null}
         templeEvents={(templeEvents ?? []) as Array<{ title: string; event_date: string | null }>}
-        shareQrSvg={shareQrSvg}
-        shareUrl={shareUrl}
       />
     </>
   );
