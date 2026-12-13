@@ -85,12 +85,15 @@ export function PrintTrigger({
         {label}
       </Button>
       {isStandalone && canShare && (
-        // iOS hides "Print" below the top rows of its share sheet —
-        // first-time users don't know to scroll or tap View More to
-        // find it. One-line hint shown only in the installed PWA.
-        <p className="text-[10px] text-muted-foreground max-w-[14rem] leading-tight no-print">
-          iOS will open its share menu — tap <strong>Print</strong>
-          {" "}(under View More) or <strong>Open in Safari</strong>.
+        // The Web Share API share sheet iOS pops here deliberately
+        // omits Print (it's a system action, not a share target), so
+        // the reliable path is Open in Safari → Safari's own Share
+        // button → Print. Spell it out so the owner doesn't keep
+        // hunting for Print in this sheet.
+        <p className="text-[10px] text-muted-foreground max-w-[16rem] leading-tight no-print">
+          Tap <strong>Open in Safari</strong>, then use Safari’s share
+          icon (top right) → <strong>Print</strong>. iOS hides Print
+          from this app’s share sheet.
         </p>
       )}
     </div>
