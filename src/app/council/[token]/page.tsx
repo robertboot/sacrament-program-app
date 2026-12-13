@@ -84,21 +84,20 @@ export default async function PublicCouncilPage({
     (settings as { branch_name: string | null } | null)?.branch_name ??
     "Talladega";
 
-  // Leaders who followed "View shared" from the editor get a back
-  // link so they aren't trapped on the mobile view. Anonymous youth
-  // who scanned the booklet QR see just the kind label.
-  // getClaims() is a local JWT verify — no extra round-trip — and
-  // the token itself still gates data access, so this is purely a
-  // UI nicety.
+  // Signed-in viewers get a Back control so they aren't trapped on the
+  // mobile view. Anonymous youth who scanned the booklet QR see just
+  // the kind label. getClaims() is a local JWT verify — no extra
+  // round-trip — and the token itself still gates data access, so
+  // this is purely a UI nicety.
   const authed = await createClient();
   const { data: claimsData } = await authed.auth.getClaims();
-  const backHref = claimsData?.claims?.sub ? `/councils/${m.id}` : null;
+  const canGoBack = Boolean(claimsData?.claims?.sub);
 
   return (
     <>
       <ShareHeader
         kindLabel={m.kind === "branch_council" ? "Branch Council" : "BYC"}
-        backHref={backHref}
+        canGoBack={canGoBack}
       />
       <CouncilMobile
         branchName={branchName}
