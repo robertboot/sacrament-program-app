@@ -190,15 +190,18 @@ function BycBooklet({
             </div>
           )}
           {shareQrSvg && shareUrl && (
-            <div className="mb-2 flex items-start gap-2">
+            <div className="mb-2">
+              {/* qrSvg returns a complete <svg> with its own width/height
+                  attributes (those win over CSS without a child selector,
+                  which is what let the QR bleed over the caption text
+                  before). The [&>svg] arbitrary selector forces the inner
+                  SVG to exactly fill this fixed-size box. */}
               <div
-                className="shrink-0 w-[70px] h-[70px]"
+                className="w-[1in] h-[1in] [&>svg]:block [&>svg]:w-full [&>svg]:h-full"
                 aria-label="Scan to open this agenda on your phone"
-                // qrSvg returns a complete <svg> element; drop it in raw so
-                // Puppeteer renders it to PDF without a React/canvas dep.
                 dangerouslySetInnerHTML={{ __html: shareQrSvg }}
               />
-              <div className="text-[7pt] text-[#666] leading-snug">
+              <div className="text-[7pt] text-[#666] leading-snug mt-1">
                 <div className="font-semibold text-[#1e3a5f]">
                   Scan for this agenda
                 </div>
@@ -210,7 +213,7 @@ function BycBooklet({
             count={
               28 -
               (templeEvents.length > 0 ? 4 : 0) -
-              (shareQrSvg ? 4 : 0)
+              (shareQrSvg ? 7 : 0)
             }
           />
           <div className="byc-watermark" aria-hidden />
